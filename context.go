@@ -1148,11 +1148,18 @@ func (c Context) onAsyncWithOptions(name string, options EventOptions, listener 
 
 // OnWaterfall registers a synchronous waterfall middleware.
 func (c Context) OnWaterfall(name string, listener WaterfallListenerFunc) (*Disposer, error) {
+	return c.OnWaterfallWithOptions(name, EventOptions{}, listener)
+}
+
+// OnWaterfallWithOptions registers a synchronous waterfall middleware with
+// listener options; Prepend places it before existing middleware (Cordis
+// `ctx.on(name, cb, { prepend: true })`).
+func (c Context) OnWaterfallWithOptions(name string, options EventOptions, listener WaterfallListenerFunc) (*Disposer, error) {
 	fiber := c.fiberData()
 	if fiber == nil {
 		return nil, ErrDisposed
 	}
-	disposer := c.inner.events.addWaterfallListener(name, fiber.id, EventOptions{}, c.inner.isolate, listener)
+	disposer := c.inner.events.addWaterfallListener(name, fiber.id, options, c.inner.isolate, listener)
 	if err := fiber.registerSyncEffect(disposer, "ctx.on_waterfall", true); err != nil {
 		disposer.Dispose()
 		return nil, err
@@ -1162,11 +1169,17 @@ func (c Context) OnWaterfall(name string, listener WaterfallListenerFunc) (*Disp
 
 // OnWaterfallAsync registers an asynchronous waterfall middleware.
 func (c Context) OnWaterfallAsync(name string, listener AsyncWaterfallListenerFunc) (*Disposer, error) {
+	return c.OnWaterfallAsyncWithOptions(name, EventOptions{}, listener)
+}
+
+// OnWaterfallAsyncWithOptions registers an asynchronous waterfall middleware
+// with listener options; Prepend places it before existing middleware.
+func (c Context) OnWaterfallAsyncWithOptions(name string, options EventOptions, listener AsyncWaterfallListenerFunc) (*Disposer, error) {
 	fiber := c.fiberData()
 	if fiber == nil {
 		return nil, ErrDisposed
 	}
-	disposer := c.inner.events.addAsyncWaterfallListener(name, fiber.id, EventOptions{}, c.inner.isolate, listener)
+	disposer := c.inner.events.addAsyncWaterfallListener(name, fiber.id, options, c.inner.isolate, listener)
 	if err := fiber.registerSyncEffect(disposer, "ctx.on_waterfall_async", true); err != nil {
 		disposer.Dispose()
 		return nil, err

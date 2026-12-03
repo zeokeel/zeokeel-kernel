@@ -489,3 +489,25 @@ func (p asyncPlugin) ActivateAsync(ctx context.Context, c cordis.Context, config
 	})
 	return err
 }
+
+func TestWaterfallPrependOption(t *testing.T) {
+	root := cordis.Root()
+	defer root.DisposeAll()
+	wrap := func(label string) cordis.WaterfallListenerFunc {
+		return func(args []cordis.Value, next *cordis.WaterfallNext) cordis.Value {
+			return label + "(" + next.Next().(string) + ")"
+		}
+	}
+	if _, err := root.OnWaterfall("chain", wrap("a")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := root.OnWaterfallWithOptions("chain", cordis.EventOptions{Prepend: true}, wrap("first")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := root.OnWaterfall("chain", wrap("b")); err != nil {
+		t.Fatal(err)
+	}
+	if got := root.Waterfall("chain", nil, func([]cordis.Value) cordis.Value { return "base" }); got != "first(a(b(base)))" {
+		t.Fatalf("waterfall = %v", got)
+	}
+}
