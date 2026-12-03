@@ -131,11 +131,18 @@ func storeKey(scope uint64, name string) serviceStoreKey {
 // get returns the entry for key (nil when absent), without evaluating the
 // availability check (callers must not hold the store lock while running user
 // code).
+// get returns a snapshot of the entry taken under the store lock, so callers
+// can evaluate availability (and read value/withdrawn) without racing writers
+// that mutate the stored entry under the lock.
 func (s *serviceStore) get(key serviceStoreKey) (*serviceEntry, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entry, ok := s.entries[key]
-	return entry, ok
+	if !ok {
+		return nil, false
+	}
+	snapshot := *entry
+	return &snapshot, true
 }
 
 // ServiceGate is a shared availability toggle (Cordis Service.check).
